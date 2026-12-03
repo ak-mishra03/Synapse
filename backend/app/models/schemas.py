@@ -184,3 +184,45 @@ class MultiHopSearchResponse(BaseModel):
         "CO_OCCURS_WITH means the entities appeared in the same passage; "
         "it does not establish a semantic, causal, or method-dataset relationship."
     )
+
+
+class MultiHopSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=10)
+    max_hops: int = Field(default=2, ge=1, le=3)
+
+
+class MultiHopPathNode(BaseModel):
+    entity_id: str
+    name: str
+    category: str
+    mention_count: int
+    evidence: list[GraphEvidence]
+
+
+class MultiHopPathEdge(BaseModel):
+    source: str
+    target: str
+    relation: str
+    cooccurrence_count: int
+    evidence: list[GraphRelationEvidence]
+
+
+class MultiHopPath(BaseModel):
+    nodes: list[MultiHopPathNode]
+    edges: list[MultiHopPathEdge]
+    hop_count: int
+    score: float
+    seed_entity_id: str
+    seed_source: str
+    seed_retrieval_rank: int | None = None
+    seed_passage_ids: list[str]
+    edge_support_count: int
+
+
+class MultiHopSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "hybrid_seeded_graph_paths"
+    query_entities: list[dict[str, str]]
+    paths: list[MultiHopPath]
+    note: str
