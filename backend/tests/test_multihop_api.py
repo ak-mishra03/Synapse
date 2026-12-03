@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 from fastapi.testclient import TestClient
 
 from app.api import routes
@@ -10,60 +8,67 @@ client = TestClient(app)
 
 
 def test_multihop_endpoint_returns_paths_and_relation_disclaimer(monkeypatch):
-    hit = SimpleNamespace(
-        passage_id="passage-1",
-        paper_id="paper-1",
-        paper_title="Example paper",
-        text="BERT and SQuAD are discussed.",
-        page_number=2,
-        score=0.03,
-        keyword_rank=1,
-        semantic_rank=1,
-        retrieval_sources=["keyword", "semantic"],
-    )
-    node_a = {"entity_id": "method:bert", "name": "BERT", "category": "method"}
-    node_b = {"entity_id": "dataset:squad", "name": "SQuAD", "category": "dataset"}
-    evidence = [{"paper_id": "paper-1", "passage_id": "passage-1", "page_number": 2}]
+    node_a = {
+        "entity_id": "method:bert",
+        "name": "BERT",
+        "category": "method",
+        "mention_count": 2,
+        "evidence": [{
+            "paper_id": "paper-1",
+            "paper_title": "Example paper",
+            "passage_id": "passage-1",
+            "page_number": 2,
+            "excerpt": "BERT and SQuAD are discussed.",
+        }],
+    }
+    node_b = {
+        "entity_id": "dataset:squad",
+        "name": "SQuAD",
+        "category": "dataset",
+        "mention_count": 2,
+        "evidence": node_a["evidence"],
+    }
     edge = {
-        "source": node_a,
-        "target": node_b,
+        "source": "method:bert",
+        "target": "dataset:squad",
         "relation": "CO_OCCURS_WITH",
         "cooccurrence_count": 1,
-        "evidence": evidence,
-    }
-    path = {
-        "seed_entity_id": "method:bert",
-        "target_entity_id": "dataset:imagenet",
-        "nodes": [node_a, node_b, {
-            "entity_id": "dataset:imagenet", "name": "ImageNet", "category": "dataset"
+        "evidence": [{
+            "paper_id": "paper-1",
+            "passage_id": "passage-1",
+            "page_number": 2,
         }],
-        "edges": [edge, {
-            "source": node_b,
-            "target": {"entity_id": "dataset:imagenet", "name": "ImageNet", "category": "dataset"},
-            "relation": "CO_OCCURS_WITH",
-            "cooccurrence_count": 1,
-            "evidence": evidence,
-        }],
-        "hops": 2,
-        "support_score": 2.0,
-        "minimum_edge_support": 1,
     }
-    result = SimpleNamespace(
-        seed_entities=[node_a],
-        seed_passages=[hit],
-        direct_connections=[edge],
-        paths=[path],
-    )
-    monkeypatch.setattr(routes, "search_multihop", lambda *args, **kwargs: result)
+    payload = {
+        "query_entities": [{
+            "entity_id": "method:bert",
+            "name": "BERT",
+            "category": "method",
+            "source": "query",
+        }],
+        "paths": [{
+            "nodes": [node_a, node_b],
+            "edges": [edge],
+            "hop_count": 1,
+            "score": 1.01,
+            "seed_entity_id": "method:bert",
+            "seed_source": "query",
+            "seed_retrieval_rank": None,
+            "seed_passage_ids": [],
+            "edge_support_count": 1,
+        }],
+        "note": "Edges mean same-passage co-occurrence only.",
+    }
+    monkeypatch.setattr(routes, "search_multihop", lambda *args, **kwargs: payload)
 
     response = client.post(
         "/search/multihop",
-        json={"query": "BERT", "top_k": 5, "max_hops": 3, "max_paths": 10},
+        json={"query": "BERT", "top_k": 5, "max_hops": 2},
     )
 
     assert response.status_code == 200
-    payload = response.json()
-    assert payload["paths"][0]["hops"] == 2
-    assert payload["seed_passages"][0]["page_number"] == 2
-    assert payload["paths"][0]["edges"][1]["evidence"][0]["passage_id"] == "passage-1"
-    assert "does not establish" in payload["relation_note"]
+    result = response.json()
+    assert result["paths"][0]["hop_count"] == 1
+    assert result["paths"][0]["edges"][0]["evidence"][0]["page_number"] == 2
+    assert result["query_entities"][0]["source"] == "query"
+    assert "co-occurrence" in result["note"]
