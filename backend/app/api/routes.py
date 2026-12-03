@@ -26,6 +26,8 @@ from app.models.schemas import (
     SemanticSearchRequest,
     SemanticSearchResponse,
     UploadResponse,
+    BatchUploadItem,
+    BatchUploadResponse,
 )
 from app.retrieval.bm25 import search_keyword
 from app.retrieval.hybrid import search_hybrid
@@ -77,6 +79,49 @@ async def upload_paper(file: UploadFile = File(...)) -> UploadResponse:
     paper = paper_store.add_paper(filename, extracted, chunks)
     response = _paper_response(paper)
     return UploadResponse(**response.model_dump(), message="PDF processed successfully.")
+
+
+@router.post(
+    "/papers/upload-batch",
+    response_model=BatchUploadResponse,
+    tags=["papers"],
+)
+async def upload_papers(files: list[UploadFile] = File(...)) -> BatchUploadResponse:
+    """Process multiple PDFs independently and report success or failure for each."""
+    if not files:
+        raise HTTPException(status_code=400, detail="Select at least one PDF.")
+    if len(files) > 20:
+        raise HTTPException(status_code=400, detail="A maximum of 20 PDFs can be uploaded at once.")
+
+    results: list[BatchUploadItem] = []
+    for uploaded_file in files:
+        filename = uploaded_file.filename or "uploaded.pdf"
+        try:
+            if not filename.lower().endswith(".pdf"):
+                results.append(BatchUploadItem(filename=filename, success=False, message="Only PDF files are supported."))
+                continue
+            data = await uploaded_file.read(MAX_UPLOAD_BYTES + 1)
+            if len(data) > MAX_UPLOAD_BYTES:
+                results.append(BatchUploadItem(filename=filename, success=False, message="PDF exceeds the 20 MB upload limit."))
+                continue
+            try:
+                extracted = extract_pdf(data, filename=filename)
+            except PDFExtractionError as exc:
+                results.append(BatchUploadItem(filename=filename, success=False, message=str(exc)))
+                continue
+            chunks = chunk_pages(extracted.pages)
+            paper = paper_store.add_paper(filename, extracted, chunks)
+            results.append(BatchUploadItem(filename=filename, success=True, paper=_paper_response(paper), message="PDF processed successfully."))
+        finally:
+            await uploaded_file.close()
+
+    success_count = sum(item.success for item in results)
+    return BatchUploadResponse(
+        processed_count=len(results),
+        success_count=success_count,
+        failure_count=len(results) - success_count,
+        results=results,
+    )
 
 
 @router.get("/papers", response_model=list[PaperResponse], tags=["papers"])
