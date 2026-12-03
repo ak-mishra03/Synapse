@@ -75,7 +75,7 @@ function App() {
           : { query, top_k: 8 }),
       });
       setMultiHop(isMultiHop ? data : null);
-      setResults(isMultiHop ? (data.seed_passages || []) : (data.results || []));
+      setResults(isMultiHop ? [] : (data.results || []));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -189,13 +189,13 @@ function App() {
                 <div className="path-evidence">
                   {path.edges.map((edge, edgeIndex) => (
                     <p key={`${edge.source.entity_id}-${edge.target.entity_id}`}>
-                      {edge.source.name} <b>co-occurs with</b> {edge.target.name} · {edge.cooccurrence_count} shared passages · {edge.evidence.map((item) => `p. ${item.page_number}`).join(", ")}
+                      {path.nodes.find((node) => node.entity_id === edge.source)?.name || edge.source} <b>co-occurs with</b> {path.nodes.find((node) => node.entity_id === edge.target)?.name || edge.target} · {edge.cooccurrence_count} shared passages · {edge.evidence.map((item) => `p. ${item.page_number}`).join(", ")}
                     </p>
                   ))}
                 </div>
               </article>
             )) : <div className="empty-state compact">No multi-hop path found from the extracted query entities. Try a query containing a known method, dataset, or concept.</div>}
-            <p className="path-note">{multiHop.relation_note}</p>
+            <p className="path-note">{multiHop.note}</p>
           </section>
         )}
 
