@@ -80,6 +80,14 @@ npm run dev
 - Tests have been added for both changes, but the updated suite has not yet been run locally.
 - The bibliography rule is heuristic: verify it on varied PDFs before treating it as universally reliable.
 
+## Multi-hop retrieval (implementation added; verification pending)
+- POST /search/multihop uses hybrid retrieval to find seed passages when query terms do not match the graph vocabulary.
+- Explicit query entities are preferred as seeds; otherwise entities from top retrieved passages are used.
+- Bounded simple paths are ranked and returned with node and edge evidence references.
+- Edges remain CO_OCCURS_WITH. A path is a chain of co-occurrences, not proof of a semantic or causal relationship.
+- Frontend retrieval selector includes Multi-hop evidence and displays entity paths and cited page numbers.
+- New tests cover two-hop evidence paths, passage-based seed fallback, empty matches, and the API response; local execution is still pending.
+
 ## Current frontend implementation
 - frontend/ is a Vite + React JavaScript app with a restrained single-page layout.
 - Upload PDFs, choose keyword/semantic/hybrid search, inspect passage/page references, and view entity counts/list.
