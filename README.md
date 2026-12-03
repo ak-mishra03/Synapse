@@ -13,7 +13,7 @@ Synapse is a research prototype for finding relevant passages across scientific 
 - [x] Semantic retrieval (Sentence Transformers + FAISS)
 - [x] Hybrid retrieval (BM25 + semantic using Reciprocal Rank Fusion)
 - [ ] Baseline lexicon entity extraction and evidence-linked co-occurrence graph (implementation and tests added; local verification pending)
-- [ ] Graph-based multi-hop retrieval (path ranking and evidence aggregation)
+- [ ] Multi-hop graph traversal baseline (implementation and tests added; local verification pending)
 
 Only mark a capability complete when it is implemented and tested.
 
@@ -31,7 +31,7 @@ Run the backend tests with `uv run pytest`. The first semantic-search request do
 
 On Windows, run the same commands from PowerShell; `uv` manages the virtual environment automatically.
 
-Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25), `POST /search/semantic` (embedding similarity), and `POST /search/hybrid` (BM25 + semantic fused with Reciprocal Rank Fusion). Hybrid results include the fused rank score, each retriever's rank when present, retrieval sources, and passage/paper/page references. GET /graph builds an evidence-linked graph from the current in-memory papers; GET /graph/entities/{entity_id} returns one entity and its source passages. Graph edges are labelled CO_OCCURS_WITH and mean only that two lexicon entities appeared in the same passage.
+Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25), `POST /search/semantic` (embedding similarity), and `POST /search/hybrid` (BM25 + semantic fused with Reciprocal Rank Fusion). Hybrid results include the fused rank score, each retriever's rank when present, retrieval sources, and passage/paper/page references. GET /graph builds an evidence-linked graph from the current in-memory papers; GET /graph/entities/{entity_id} returns one entity and its source passages. POST /search/multihop uses hybrid retrieval to find seed passages, then traverses bounded paths through the co-occurrence graph. It returns seed passages, direct connections, multi-hop paths, and passage/page evidence for each edge. Graph edges are labelled CO_OCCURS_WITH and mean only that two lexicon entities appeared in the same passage.
 
 ## Project structure
 
@@ -51,6 +51,21 @@ backend/
 ## Ingestion and retrieval quality
 
 When PDF title metadata is missing or generic, Synapse uses the uploaded filename as a readable title fallback. The chunker also stops indexing content after a standalone References, Bibliography, Works Cited, or Literature Cited heading. This is a lightweight heuristic and should be checked against papers with unusual section layouts.
+
+## Multi-hop retrieval baseline
+
+Example request:
+
+```json
+{
+  "query": "BERT",
+  "top_k": 5,
+  "max_hops": 3,
+  "max_paths": 10
+}
+```
+
+The query's known entities are preferred as graph seeds. If none are recognized, entities are extracted from the top hybrid-retrieved passages. Direct one-edge connections and paths of two or more edges are returned separately. Path ranking currently uses graph edge co-occurrence support; it is a traversal baseline, not a relevance-trained path ranker. Every edge includes paper, passage, and page evidence. A chain of co-occurrences must not be interpreted as proof of a direct semantic, causal, or method-to-dataset relationship.
 
 ## Graph baseline
 
