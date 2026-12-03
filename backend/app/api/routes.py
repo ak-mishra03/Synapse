@@ -4,11 +4,15 @@ from app.ingestion.chunker import chunk_pages
 from app.ingestion.pdf_extractor import PDFExtractionError, extract_pdf
 from app.models.schemas import (
     HealthResponse,
+    KeywordSearchHit,
+    KeywordSearchRequest,
+    KeywordSearchResponse,
     PaperDetailResponse,
     PaperResponse,
     PassageResponse,
     UploadResponse,
 )
+from app.retrieval.bm25 import search_keyword
 from app.storage.memory import paper_store
 
 router = APIRouter()
@@ -43,6 +47,7 @@ async def upload_paper(file: UploadFile = File(...)) -> UploadResponse:
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
 
     data = await file.read(MAX_UPLOAD_BYTES + 1)
+    await file.close()
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="PDF exceeds the 20 MB upload limit.")
 
@@ -99,3 +104,26 @@ def list_passages(paper_id: str) -> list[PassageResponse]:
         )
         for passage in paper.passages
     ]
+
+
+@router.post(
+    "/search/keyword",
+    response_model=KeywordSearchResponse,
+    tags=["retrieval"],
+)
+def keyword_search(request: KeywordSearchRequest) -> KeywordSearchResponse:
+    hits = search_keyword(request.query, paper_store, request.top_k)
+    return KeywordSearchResponse(
+        query=request.query,
+        results=[
+            KeywordSearchHit(
+                passage_id=hit.passage_id,
+                paper_id=hit.paper_id,
+                paper_title=hit.paper_title,
+                text=hit.text,
+                page_number=hit.page_number,
+                score=hit.score,
+            )
+            for hit in hits
+        ],
+    )
