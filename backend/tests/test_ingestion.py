@@ -10,11 +10,11 @@ from app.storage.memory import paper_store
 client = TestClient(app)
 
 
-def make_pdf(text: str = "Graph neural networks are used in scientific research.") -> bytes:
+def make_pdf(text: str = "Graph neural networks are used in scientific research.", title: str = "Test Research Paper") -> bytes:
     document = fitz.open()
     page = document.new_page()
     page.insert_text((72, 72), text)
-    document.set_metadata({"title": "Test Research Paper", "author": "Synapse Test"})
+    document.set_metadata({"title": title, "author": "Synapse Test"})
     data = document.tobytes()
     document.close()
     return data
@@ -71,3 +71,19 @@ def test_upload_rejects_non_pdf_extension():
         files={"file": ("sample.txt", b"hello", "text/plain")},
     )
     assert response.status_code == 415
+
+
+
+def test_extract_pdf_uses_filename_when_metadata_title_is_missing():
+    paper = extract_pdf(make_pdf(title=""), filename="mobile_learning_study_v2.pdf")
+    assert paper.title == "mobile learning study v2"
+
+
+def test_upload_uses_filename_as_title_fallback():
+    paper_store._papers.clear()
+    response = client.post(
+        "/papers/upload",
+        files={"file": ("mobile_learning_study.pdf", make_pdf(title=""), "application/pdf")},
+    )
+    assert response.status_code == 201
+    assert response.json()["title"] == "mobile learning study"
