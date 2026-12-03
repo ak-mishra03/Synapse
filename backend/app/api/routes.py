@@ -4,6 +4,9 @@ from app.ingestion.chunker import chunk_pages
 from app.ingestion.pdf_extractor import PDFExtractionError, extract_pdf
 from app.models.schemas import (
     HealthResponse,
+    HybridSearchHit,
+    HybridSearchRequest,
+    HybridSearchResponse,
     KeywordSearchHit,
     KeywordSearchRequest,
     KeywordSearchResponse,
@@ -16,6 +19,7 @@ from app.models.schemas import (
     UploadResponse,
 )
 from app.retrieval.bm25 import search_keyword
+from app.retrieval.hybrid import search_hybrid
 from app.retrieval.semantic import MODEL_NAME, search_semantic
 from app.storage.memory import paper_store
 
@@ -151,6 +155,32 @@ def semantic_search(request: SemanticSearchRequest) -> SemanticSearchResponse:
                 text=hit.text,
                 page_number=hit.page_number,
                 score=hit.score,
+            )
+            for hit in hits
+        ],
+    )
+
+
+@router.post(
+    "/search/hybrid",
+    response_model=HybridSearchResponse,
+    tags=["retrieval"],
+)
+def hybrid_search(request: HybridSearchRequest) -> HybridSearchResponse:
+    hits = search_hybrid(request.query, paper_store, request.top_k)
+    return HybridSearchResponse(
+        query=request.query,
+        results=[
+            HybridSearchHit(
+                passage_id=hit.passage_id,
+                paper_id=hit.paper_id,
+                paper_title=hit.paper_title,
+                text=hit.text,
+                page_number=hit.page_number,
+                score=hit.score,
+                keyword_rank=hit.keyword_rank,
+                semantic_rank=hit.semantic_rank,
+                retrieval_sources=hit.retrieval_sources,
             )
             for hit in hits
         ],
