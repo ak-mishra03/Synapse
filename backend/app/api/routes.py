@@ -1,0 +1,101 @@
+from fastapi import APIRouter, File, HTTPException, UploadFile, status
+
+from app.ingestion.chunker import chunk_pages
+from app.ingestion.pdf_extractor import PDFExtractionError, extract_pdf
+from app.models.schemas import (
+    HealthResponse,
+    PaperDetailResponse,
+    PaperResponse,
+    PassageResponse,
+    UploadResponse,
+)
+from app.storage.memory import paper_store
+
+router = APIRouter()
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+def _paper_response(paper) -> PaperResponse:
+    return PaperResponse(
+        paper_id=paper.paper_id,
+        title=paper.title,
+        authors=paper.authors,
+        filename=paper.filename,
+        page_count=paper.page_count,
+        passage_count=len(paper.passages),
+    )
+
+
+@router.get("/health", response_model=HealthResponse, tags=["system"])
+def health_check() -> HealthResponse:
+    return HealthResponse(status="ok", service="synapse-api")
+
+
+@router.post(
+    "/papers/upload",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["papers"],
+)
+async def upload_paper(file: UploadFile = File(...)) -> UploadResponse:
+    filename = file.filename or "uploaded.pdf"
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail="Only PDF files are supported.")
+
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="PDF exceeds the 20 MB upload limit.")
+
+    try:
+        extracted = extract_pdf(data)
+    except PDFExtractionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    chunks = chunk_pages(extracted.pages)
+    paper = paper_store.add_paper(filename, extracted, chunks)
+    response = _paper_response(paper)
+    return UploadResponse(**response.model_dump(), message="PDF processed successfully.")
+
+
+@router.get("/papers", response_model=list[PaperResponse], tags=["papers"])
+def list_papers() -> list[PaperResponse]:
+    return [_paper_response(paper) for paper in paper_store.list_papers()]
+
+
+@router.get("/papers/{paper_id}", response_model=PaperDetailResponse, tags=["papers"])
+def get_paper(paper_id: str) -> PaperDetailResponse:
+    paper = paper_store.get_paper(paper_id)
+    if paper is None:
+        raise HTTPException(status_code=404, detail="Paper not found.")
+
+    return PaperDetailResponse(
+        **_paper_response(paper).model_dump(),
+        passages=[
+            PassageResponse(
+                passage_id=passage.passage_id,
+                paper_id=passage.paper_id,
+                text=passage.text,
+                page_number=passage.page_number,
+                chunk_index=passage.chunk_index,
+            )
+            for passage in paper.passages
+        ],
+    )
+
+
+@router.get("/papers/{paper_id}/passages", response_model=list[PassageResponse], tags=["passages"])
+def list_passages(paper_id: str) -> list[PassageResponse]:
+    paper = paper_store.get_paper(paper_id)
+    if paper is None:
+        raise HTTPException(status_code=404, detail="Paper not found.")
+
+    return [
+        PassageResponse(
+            passage_id=passage.passage_id,
+            paper_id=passage.paper_id,
+            text=passage.text,
+            page_number=passage.page_number,
+            chunk_index=passage.chunk_index,
+        )
+        for passage in paper.passages
+    ]
