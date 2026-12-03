@@ -48,14 +48,13 @@ class SemanticSearchEngine:
         ]
         passage_ids = tuple(passage.passage_id for _, passage in documents)
 
-        if passage_ids == self._indexed_ids:
+        if passage_ids == self._indexed_ids and (self._index is not None or not documents):
             return
 
-        self._indexed_ids = passage_ids
-        self._passage_refs = documents
-        self._index = None
-
         if not documents:
+            self._indexed_ids = ()
+            self._passage_refs = []
+            self._index = None
             return
 
         texts = [passage.text for _, passage in documents]
@@ -71,6 +70,8 @@ class SemanticSearchEngine:
 
         index = faiss.IndexFlatIP(vectors.shape[1])
         index.add(vectors)
+        self._indexed_ids = passage_ids
+        self._passage_refs = documents
         self._index = index
 
     def search(
