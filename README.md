@@ -28,7 +28,7 @@ uv run uvicorn app.main:app --reload
 
 Run the backend tests with `uv run pytest`. The first semantic-search request downloads the pretrained `sentence-transformers/all-MiniLM-L6-v2` model if it is not already cached.
 
-On Windows, activate the environment with `.venv\\Scripts\\activate`.
+On Windows, run the same commands from PowerShell; `uv` manages the virtual environment automatically.
 
 Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25) and `POST /search/semantic` (embedding similarity). Semantic results include passage, paper, and page references.
 
@@ -49,4 +49,4 @@ backend/
 
 ## Scope and limitations
 
-The first milestone is a local research prototype, not a production deployment. Uploaded documents and indexes are stored locally. Do not commit research PDFs, generated indexes, credentials, or `.env` files to Git.
+The first milestone is a local research prototype, not a production deployment. Uploaded papers and the FAISS index currently live only in the API process memory and are cleared when the server restarts. The pretrained model is cached by Sentence Transformers on the machine after its first download. Do not commit research PDFs, generated indexes, model weights, credentials, or `.env` files to Git.
