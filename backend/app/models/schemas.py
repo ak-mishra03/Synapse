@@ -171,6 +171,7 @@ class MultiHopPath(BaseModel):
 
 class MultiHopSearchResponse(BaseModel):
     query: str
+    max_hops: int
     retrieval_method: str = "hybrid_seeded_graph_paths"
     query_entities: list[dict[str, str]]
     paths: list[MultiHopPath]
