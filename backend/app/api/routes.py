@@ -28,7 +28,6 @@ from app.models.schemas import (
 )
 from app.retrieval.bm25 import search_keyword
 from app.retrieval.hybrid import search_hybrid
-from app.retrieval.multihop import search_multihop
 from app.retrieval.semantic import MODEL_NAME, search_semantic
 from app.storage.memory import paper_store
 
@@ -211,42 +210,4 @@ def get_graph_entity(entity_id: str) -> GraphEntity:
         if entity["entity_id"] == entity_id:
             return GraphEntity(**entity)
     raise HTTPException(status_code=404, detail="Entity not found in the current paper collection.")
-
-
-
-@router.post(
-    "/search/multihop",
-    response_model=MultiHopSearchResponse,
-    tags=["retrieval", "knowledge graph"],
-)
-def multi_hop_search(request: MultiHopSearchRequest) -> MultiHopSearchResponse:
-    """Retrieve hybrid seed passages and evidence-backed graph paths."""
-    result = search_multihop(
-        request.query,
-        paper_store,
-        top_k=request.top_k,
-        max_hops=request.max_hops,
-        max_paths=request.max_paths,
-    )
-    return MultiHopSearchResponse(
-        query=request.query,
-        max_hops=request.max_hops,
-        seed_entities=result.seed_entities,
-        seed_passages=[
-            HybridSearchHit(
-                passage_id=hit.passage_id,
-                paper_id=hit.paper_id,
-                paper_title=hit.paper_title,
-                text=hit.text,
-                page_number=hit.page_number,
-                score=hit.score,
-                keyword_rank=hit.keyword_rank,
-                semantic_rank=hit.semantic_rank,
-                retrieval_sources=hit.retrieval_sources,
-            )
-            for hit in result.seed_passages
-        ],
-        direct_connections=result.direct_connections,
-        paths=result.paths,
-    )
 
