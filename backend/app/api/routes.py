@@ -10,9 +10,13 @@ from app.models.schemas import (
     PaperDetailResponse,
     PaperResponse,
     PassageResponse,
+    SemanticSearchHit,
+    SemanticSearchRequest,
+    SemanticSearchResponse,
     UploadResponse,
 )
 from app.retrieval.bm25 import search_keyword
+from app.retrieval.semantic import MODEL_NAME, search_semantic
 from app.storage.memory import paper_store
 
 router = APIRouter()
@@ -117,6 +121,30 @@ def keyword_search(request: KeywordSearchRequest) -> KeywordSearchResponse:
         query=request.query,
         results=[
             KeywordSearchHit(
+                passage_id=hit.passage_id,
+                paper_id=hit.paper_id,
+                paper_title=hit.paper_title,
+                text=hit.text,
+                page_number=hit.page_number,
+                score=hit.score,
+            )
+            for hit in hits
+        ],
+    )
+
+
+@router.post(
+    "/search/semantic",
+    response_model=SemanticSearchResponse,
+    tags=["retrieval"],
+)
+def semantic_search(request: SemanticSearchRequest) -> SemanticSearchResponse:
+    hits = search_semantic(request.query, paper_store, request.top_k)
+    return SemanticSearchResponse(
+        query=request.query,
+        model_name=MODEL_NAME,
+        results=[
+            SemanticSearchHit(
                 passage_id=hit.passage_id,
                 paper_id=hit.paper_id,
                 paper_title=hit.paper_title,
