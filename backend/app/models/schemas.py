@@ -94,3 +94,42 @@ class HybridSearchResponse(BaseModel):
     retrieval_method: str = "hybrid_rrf"
     fusion_method: str = "Reciprocal Rank Fusion"
     results: list[HybridSearchHit]
+
+
+class GraphEvidence(BaseModel):
+    paper_id: str
+    paper_title: str | None = None
+    passage_id: str
+    page_number: int = Field(ge=1)
+    excerpt: str | None = None
+
+
+class GraphEntity(BaseModel):
+    entity_id: str
+    name: str
+    category: str
+    mention_count: int = Field(ge=1)
+    evidence: list[GraphEvidence]
+
+
+class GraphRelationEvidence(BaseModel):
+    paper_id: str
+    passage_id: str
+    page_number: int = Field(ge=1)
+
+
+class GraphRelation(BaseModel):
+    source: str
+    target: str
+    relation: str = "CO_OCCURS_WITH"
+    cooccurrence_count: int = Field(ge=1)
+    evidence: list[GraphRelationEvidence]
+
+
+class KnowledgeGraphResponse(BaseModel):
+    paper_count: int
+    entity_count: int
+    relation_count: int
+    category_counts: dict[str, int]
+    entities: list[GraphEntity]
+    relations: list[GraphRelation]
