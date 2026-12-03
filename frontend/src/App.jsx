@@ -18,6 +18,7 @@ function App() {
   const [method, setMethod] = useState("hybrid");
   const [results, setResults] = useState([]);
   const [graph, setGraph] = useState(null);
+  const [multiHop, setMultiHop] = useState(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -65,12 +66,16 @@ function App() {
     setError("");
     setMessage("");
     try {
-      const data = await request(`/search/${method}`, {
+      const isMultiHop = method === "multihop";
+      const data = await request(isMultiHop ? "/search/multihop" : `/search/${method}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, top_k: 8 }),
+        body: JSON.stringify(isMultiHop
+          ? { query, top_k: 8, max_hops: 3, max_paths: 10 }
+          : { query, top_k: 8 }),
       });
-      setResults(data.results || []);
+      setMultiHop(isMultiHop ? data : null);
+      setResults(isMultiHop ? (data.seed_passages || []) : (data.results || []));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -159,15 +164,44 @@ function App() {
             <option value="hybrid">Hybrid</option>
             <option value="keyword">Keyword</option>
             <option value="semantic">Semantic</option>
+            <option value="multihop">Multi-hop evidence</option>
           </select>
           <button className="button primary" disabled={!query.trim() || busy === "search"}>
             {busy === "search" ? "Searching…" : "Search"}
           </button>
         </form>
 
+        {multiHop && (
+          <section className="path-results">
+            <div className="path-heading">
+              <strong>Graph paths</strong>
+              <span>{multiHop.paths.length} paths · up to {multiHop.max_hops} hops</span>
+            </div>
+            {multiHop.paths.length ? multiHop.paths.map((path, index) => (
+              <article className="path-card" key={`${path.seed_entity_id}-${index}`}>
+                <div className="path-nodes">
+                  {path.nodes.map((node, nodeIndex) => (
+                    <span className="path-node" key={`${node.entity_id}-${nodeIndex}`}>
+                      <strong>{node.name}</strong><small>{node.category}</small>
+                    </span>
+                  ))}
+                </div>
+                <div className="path-evidence">
+                  {path.edges.map((edge, edgeIndex) => (
+                    <p key={`${edge.source.entity_id}-${edge.target.entity_id}`}>
+                      {edge.source.name} <b>co-occurs with</b> {edge.target.name} · {edge.cooccurrence_count} shared passages · {edge.evidence.map((item) => `p. ${item.page_number}`).join(", ")}
+                    </p>
+                  ))}
+                </div>
+              </article>
+            )) : <div className="empty-state compact">No multi-hop path found from the extracted query entities. Try a query containing a known method, dataset, or concept.</div>}
+            <p className="path-note">{multiHop.relation_note}</p>
+          </section>
+        )}
+
         {results.length > 0 ? (
           <div className="results">
-            <div className="results-meta">{results.length} passages · {method} retrieval</div>
+            <div className="results-meta">{results.length} passages · {method === "multihop" ? "hybrid seed retrieval" : `${method} retrieval`}</div>
             {results.map((item, index) => (
               <article className="result" key={item.passage_id}>
                 <div className="result-head">
