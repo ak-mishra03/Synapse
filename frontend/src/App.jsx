@@ -64,7 +64,12 @@ function App() {
     refreshPapers().catch((err) => setError(err.message));
   }, []);
 
-  async function inspectEntity(entityId) {\n    try { setSelectedEntity(await request(`/graph/entities/${encodeURIComponent(entityId)}`)); }\n    catch (err) { setError(err.message); }\n  }\n\n  async function uploadPaper(event) {
+  async function inspectEntity(entityId) {
+    try { setSelectedEntity(await request(`/graph/entities/${encodeURIComponent(entityId)}`)); }
+    catch (err) { setError(err.message); }
+  }
+
+  async function uploadPaper(event) {
     event.preventDefault();
     if (!file) return;
     setBusy("upload");
