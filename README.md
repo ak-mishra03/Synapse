@@ -11,6 +11,7 @@ Synapse is a research prototype for finding relevant passages across scientific 
 - [x] Paper and passage metadata storage
 - [x] BM25 keyword retrieval
 - [x] Semantic retrieval (Sentence Transformers + FAISS)
+- [x] Hybrid retrieval (BM25 + semantic using Reciprocal Rank Fusion)
 - [ ] Entity extraction and knowledge graph
 - [ ] Graph-based multi-hop retrieval
 
@@ -30,7 +31,7 @@ Run the backend tests with `uv run pytest`. The first semantic-search request do
 
 On Windows, run the same commands from PowerShell; `uv` manages the virtual environment automatically.
 
-Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25) and `POST /search/semantic` (embedding similarity). Semantic results include passage, paper, and page references.
+Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25), `POST /search/semantic` (embedding similarity), and `POST /search/hybrid` (BM25 + semantic fused with Reciprocal Rank Fusion). Hybrid results include the fused rank score, each retriever's rank when present, retrieval sources, and passage/paper/page references.
 
 ## Project structure
 
@@ -41,7 +42,7 @@ backend/
     core/         # application configuration
     ingestion/    # PDF extraction and passage chunking
     models/       # API schemas and domain models
-    retrieval/    # keyword and semantic retrieval
+    retrieval/    # keyword, semantic, and hybrid retrieval
     graph/        # entity and graph construction
     storage/      # local prototype storage
   tests/
