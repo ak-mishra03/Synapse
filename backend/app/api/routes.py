@@ -1,9 +1,15 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 
+from app.graph.builder import build_knowledge_graph, graph_payload
 from app.ingestion.chunker import chunk_pages
 from app.ingestion.pdf_extractor import PDFExtractionError, extract_pdf
 from app.models.schemas import (
+    GraphEntity,
+    GraphEvidence,
+    GraphRelation,
+    GraphRelationEvidence,
     HealthResponse,
+    KnowledgeGraphResponse,
     HybridSearchHit,
     HybridSearchRequest,
     HybridSearchResponse,
@@ -185,3 +191,20 @@ def hybrid_search(request: HybridSearchRequest) -> HybridSearchResponse:
             for hit in hits
         ],
     )
+
+
+
+@router.get("/graph", response_model=KnowledgeGraphResponse, tags=["knowledge graph"])
+def get_knowledge_graph() -> KnowledgeGraphResponse:
+    """Build the current graph and return entities, co-occurrences, and evidence."""
+    payload = graph_payload(build_knowledge_graph(paper_store))
+    return KnowledgeGraphResponse(**payload)
+
+
+@router.get("/graph/entities/{entity_id}", response_model=GraphEntity, tags=["knowledge graph"])
+def get_graph_entity(entity_id: str) -> GraphEntity:
+    payload = graph_payload(build_knowledge_graph(paper_store))
+    for entity in payload["entities"]:
+        if entity["entity_id"] == entity_id:
+            return GraphEntity(**entity)
+    raise HTTPException(status_code=404, detail="Entity not found in the current paper collection.")
