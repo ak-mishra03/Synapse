@@ -66,7 +66,7 @@ async def upload_paper(file: UploadFile = File(...)) -> UploadResponse:
         raise HTTPException(status_code=413, detail="PDF exceeds the 20 MB upload limit.")
 
     try:
-        extracted = extract_pdf(data)
+        extracted = extract_pdf(data, filename=filename)
     except PDFExtractionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
