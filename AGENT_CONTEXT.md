@@ -72,7 +72,7 @@ npm run dev
 
 ## Guardrails
 - Project name is Synapse.
-- No frontend polish before backend demo slice is complete.
+- Keep the frontend at prototype quality until backend evidence retrieval and multi-hop behavior are validated.
 - No Neo4j, Elasticsearch, Redis, queues, microservices, custom-trained models, LLM dependency, or arbitrary crawler in V1.
 - Do not claim a feature is complete until implemented and tested.
 - Keep source passage IDs, paper IDs, and page numbers attached to evidence.
