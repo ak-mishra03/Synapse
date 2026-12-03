@@ -2,7 +2,7 @@
 
 Graph-enhanced multi-hop scientific information retrieval.
 
-Synapse is a research prototype for finding relevant passages across scientific papers and exposing relationships between research concepts. The initial milestone focuses on a reliable backend pipeline; the frontend is intentionally out of scope for the current milestone.
+Synapse is a research prototype for finding relevant passages across scientific papers and exposing relationships between research concepts. The initial milestone focuses on a reliable backend pipeline with a small local prototype frontend.
 
 ## Current milestone
 
@@ -12,8 +12,8 @@ Synapse is a research prototype for finding relevant passages across scientific 
 - [x] BM25 keyword retrieval
 - [x] Semantic retrieval (Sentence Transformers + FAISS)
 - [x] Hybrid retrieval (BM25 + semantic using Reciprocal Rank Fusion)
-- [ ] Entity extraction and knowledge graph
-- [ ] Graph-based multi-hop retrieval
+- [x] Baseline lexicon entity extraction and evidence-linked co-occurrence graph
+- [ ] Graph-based multi-hop retrieval (path ranking and evidence aggregation)
 
 Only mark a capability complete when it is implemented and tested.
 
@@ -31,7 +31,7 @@ Run the backend tests with `uv run pytest`. The first semantic-search request do
 
 On Windows, run the same commands from PowerShell; `uv` manages the virtual environment automatically.
 
-Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25), `POST /search/semantic` (embedding similarity), and `POST /search/hybrid` (BM25 + semantic fused with Reciprocal Rank Fusion). Hybrid results include the fused rank score, each retriever's rank when present, retrieval sources, and passage/paper/page references.
+Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25), `POST /search/semantic` (embedding similarity), and `POST /search/hybrid` (BM25 + semantic fused with Reciprocal Rank Fusion). Hybrid results include the fused rank score, each retriever's rank when present, retrieval sources, and passage/paper/page references. GET /graph builds an evidence-linked graph from the current in-memory papers; GET /graph/entities/{entity_id} returns one entity and its source passages. Graph edges are labelled CO_OCCURS_WITH and mean only that two lexicon entities appeared in the same passage.
 
 ## Project structure
 
@@ -43,10 +43,18 @@ backend/
     ingestion/    # PDF extraction and passage chunking
     models/       # API schemas and domain models
     retrieval/    # keyword, semantic, and hybrid retrieval
-    graph/        # entity and graph construction
+    graph/        # lexicon extraction and NetworkX graph construction
     storage/      # local prototype storage
   tests/
 ```
+
+## Graph baseline
+
+Entity extraction currently uses a small, editable vocabulary of methods, datasets, and concepts. It is a transparent baseline, not general scientific named-entity recognition. Graph edges represent same-passage co-occurrence only; they do not establish that a method uses a dataset or that one concept causes another. The graph is rebuilt from the current in-memory collection when requested.
+
+## Frontend prototype
+
+A minimal React interface is in frontend/. It supports PDF upload, keyword/semantic/hybrid search, and viewing graph entities and evidence. Run the API and frontend separately.
 
 ## Scope and limitations
 
