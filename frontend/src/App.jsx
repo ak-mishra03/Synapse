@@ -11,13 +11,39 @@ async function request(path, options = {}) {
   return body;
 }
 
+
+function GraphView({ graph, selectedId, onSelect }) {
+  const [category, setCategory] = useState("all");
+  const entities = graph.entities.filter((item) => category === "all" || item.category === category);
+  const ids = new Set(entities.map((item) => item.entity_id));
+  const points = new Map(entities.map((item, index) => {
+    const angle = (2 * Math.PI * index / Math.max(entities.length, 1)) - Math.PI / 2;
+    return [item.entity_id, { x: 400 + 300 * Math.cos(angle), y: 200 + 145 * Math.sin(angle) }];
+  }));
+  const edges = graph.relations.filter((edge) => ids.has(edge.source) && ids.has(edge.target));
+  return <div className="graph-explorer">
+    <div className="graph-toolbar"><span className="muted">Select a node to inspect its source passages.</span>
+      <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter graph">
+        <option value="all">All categories</option><option value="method">Methods</option><option value="dataset">Datasets</option><option value="concept">Concepts</option>
+      </select>
+    </div>
+    <div className="graph-canvas"><svg viewBox="0 0 800 410" role="img" aria-label="Interactive knowledge graph">
+      {edges.map((edge) => { const a = points.get(edge.source), b = points.get(edge.target); return <line key={edge.source + edge.target} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="graph-edge" strokeWidth={Math.min(1.5 + edge.cooccurrence_count * .4, 5)} />; })}
+      {entities.map((entity) => { const p = points.get(entity.entity_id); return <g key={entity.entity_id} className={`graph-node ${entity.category} ${selectedId === entity.entity_id ? "selected" : ""}`} onClick={() => onSelect(entity.entity_id)} role="button" tabIndex="0" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelect(entity.entity_id); }}>
+        <circle cx={p.x} cy={p.y} r={Math.min(8 + entity.mention_count, 19)} /><text x={p.x} y={p.y + 34} textAnchor="middle">{entity.name.length > 19 ? entity.name.slice(0, 17) + "…" : entity.name}</text>
+      </g>; })}
+    </svg></div>
+    <div className="graph-legend"><span><i className="dot method"/>Method</span><span><i className="dot dataset"/>Dataset</span><span><i className="dot concept"/>Concept</span><span className="muted">{entities.length} nodes · {edges.length} links</span></div>
+  </div>;
+}
+
 function App() {
   const [file, setFile] = useState(null);
   const [papers, setPapers] = useState([]);
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("hybrid");
   const [results, setResults] = useState([]);
-  const [graph, setGraph] = useState(null);
+  const [graph, setGraph] = useState(null);\n  const [selectedEntity, setSelectedEntity] = useState(null);
   const [multiHop, setMultiHop] = useState(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -37,7 +63,7 @@ function App() {
     refreshPapers().catch((err) => setError(err.message));
   }, []);
 
-  async function uploadPaper(event) {
+  async function inspectEntity(entityId) {\n    try { setSelectedEntity(await request(`/graph/entities/${encodeURIComponent(entityId)}`)); }\n    catch (err) { setError(err.message); }\n  }\n\n  async function uploadPaper(event) {
     event.preventDefault();
     if (!file) return;
     setBusy("upload");
@@ -244,16 +270,12 @@ function App() {
               <div><strong>{graph.entity_count}</strong><span>entities</span></div>
               <div><strong>{graph.relation_count}</strong><span>co-occurrences</span></div>
             </div>
-            {graph.entities.length ? (
-              <div className="entity-list">
-                {graph.entities.slice(0, 16).map((entity) => (
-                  <div className="entity-row" key={entity.entity_id}>
-                    <div><strong>{entity.name}</strong><small>{entity.category}</small></div>
-                    <span>{entity.mention_count} mentions</span>
-                  </div>
-                ))}
-              </div>
-            ) : <div className="empty-state compact">No supported vocabulary matches yet. Upload a paper containing terms in the current baseline vocabulary.</div>}
+            {graph.entities.length ? <GraphView graph={graph} selectedId={selectedEntity?.entity_id} onSelect={inspectEntity} /> : <div className="empty-state compact">No supported vocabulary matches yet. Upload a paper containing terms in the current baseline vocabulary.</div>}
+            {selectedEntity && <section className="entity-detail">
+              <div className="entity-detail-head"><div><p className="section-kicker">SELECTED ENTITY</p><h3>{selectedEntity.name}</h3><span className="muted">{selectedEntity.category} · {selectedEntity.mention_count} mentions</span></div><button className="text-button" onClick={() => setSelectedEntity(null)}>Close ×</button></div>
+              <h4>Source evidence</h4>
+              {selectedEntity.evidence.map((item, index) => <article className="evidence-row" key={item.passage_id + index}><div><strong>{item.paper_title || item.paper_id.slice(0, 8)}</strong><span>Page {item.page_number} · {item.paper_id.slice(0, 8)}</span></div><p>{item.excerpt || "Source passage available in paper."}</p></article>)}
+            </section>}
           </>
         ) : <div className="empty-state compact">Upload a paper, then refresh to inspect extracted entities.</div>}
       </section>
