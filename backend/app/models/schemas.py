@@ -49,3 +49,144 @@ class KeywordSearchResponse(BaseModel):
     query: str
     retrieval_method: str = "BM25"
     results: list[KeywordSearchHit]
+
+
+class SemanticSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class SemanticSearchHit(BaseModel):
+    passage_id: str
+    paper_id: str
+    paper_title: str
+    text: str
+    page_number: int = Field(ge=1)
+    score: float
+
+
+class SemanticSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "semantic"
+    model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    results: list[SemanticSearchHit]
+
+
+class HybridSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class HybridSearchHit(BaseModel):
+    passage_id: str
+    paper_id: str
+    paper_title: str
+    text: str
+    page_number: int = Field(ge=1)
+    score: float
+    keyword_rank: int | None = None
+    semantic_rank: int | None = None
+    retrieval_sources: list[str]
+
+
+class HybridSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "hybrid_rrf"
+    fusion_method: str = "Reciprocal Rank Fusion"
+    results: list[HybridSearchHit]
+
+
+class GraphEvidence(BaseModel):
+    paper_id: str
+    paper_title: str | None = None
+    passage_id: str
+    page_number: int = Field(ge=1)
+    excerpt: str | None = None
+
+
+class GraphEntity(BaseModel):
+    entity_id: str
+    name: str
+    category: str
+    mention_count: int = Field(ge=1)
+    evidence: list[GraphEvidence]
+
+
+class GraphRelationEvidence(BaseModel):
+    paper_id: str
+    passage_id: str
+    page_number: int = Field(ge=1)
+
+
+class GraphRelation(BaseModel):
+    source: str
+    target: str
+    relation: str = "CO_OCCURS_WITH"
+    cooccurrence_count: int = Field(ge=1)
+    evidence: list[GraphRelationEvidence]
+
+
+class KnowledgeGraphResponse(BaseModel):
+    paper_count: int
+    entity_count: int
+    relation_count: int
+    category_counts: dict[str, int]
+    entities: list[GraphEntity]
+    relations: list[GraphRelation]
+
+
+class MultiHopSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=10)
+    max_hops: int = Field(default=2, ge=1, le=3)
+
+
+class MultiHopPathNode(BaseModel):
+    entity_id: str
+    name: str
+    category: str
+    mention_count: int
+    evidence: list[GraphEvidence]
+
+
+class MultiHopPathEdge(BaseModel):
+    source: str
+    target: str
+    relation: str
+    cooccurrence_count: int
+    evidence: list[GraphRelationEvidence]
+
+
+class MultiHopPath(BaseModel):
+    nodes: list[MultiHopPathNode]
+    edges: list[MultiHopPathEdge]
+    hop_count: int
+    score: float
+    seed_entity_id: str
+    seed_source: str
+    seed_retrieval_rank: int | None = None
+    seed_passage_ids: list[str]
+    edge_support_count: int
+
+
+class MultiHopSearchResponse(BaseModel):
+    query: str
+    max_hops: int
+    retrieval_method: str = "hybrid_seeded_graph_paths"
+    query_entities: list[dict[str, str]]
+    paths: list[MultiHopPath]
+    note: str
+
+
+class BatchUploadItem(BaseModel):
+    filename: str
+    success: bool
+    paper: PaperResponse | None = None
+    message: str
+
+
+class BatchUploadResponse(BaseModel):
+    processed_count: int = Field(ge=0)
+    success_count: int = Field(ge=0)
+    failure_count: int = Field(ge=0)
+    results: list[BatchUploadItem]
