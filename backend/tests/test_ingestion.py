@@ -87,3 +87,22 @@ def test_upload_uses_filename_as_title_fallback():
     )
     assert response.status_code == 201
     assert response.json()["title"] == "mobile learning study"
+
+
+def test_batch_upload_processes_multiple_pdfs_and_reports_failures():
+    paper_store._papers.clear()
+    response = client.post(
+        "/papers/upload-batch",
+        files=[
+            ("files", ("first.pdf", make_pdf(title="First Paper"), "application/pdf")),
+            ("files", ("second.pdf", make_pdf(title="Second Paper"), "application/pdf")),
+            ("files", ("notes.txt", b"not a PDF", "text/plain")),
+        ],
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["processed_count"] == 3
+    assert payload["success_count"] == 2
+    assert payload["failure_count"] == 1
+    assert [item["success"] for item in payload["results"]] == [True, True, False]
+    assert len(paper_store.list_papers()) == 2
