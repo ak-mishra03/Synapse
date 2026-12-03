@@ -54,7 +54,25 @@ Entity extraction currently uses a small, editable vocabulary of methods, datase
 
 ## Frontend prototype
 
-A minimal React interface is in frontend/. It supports PDF upload, keyword/semantic/hybrid search, and viewing graph entities and evidence. Run the API and frontend separately.
+A minimal React interface is in frontend/. It supports PDF upload, keyword/semantic/hybrid search, and viewing graph entities and evidence. Run the API and frontend separately:
+
+Backend terminal:
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload
+```
+
+Frontend terminal from the repository root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5173. Set VITE_API_BASE_URL in frontend/.env.local if the API is hosted somewhere other than http://127.0.0.1:8000.
 
 ## Scope and limitations
 
