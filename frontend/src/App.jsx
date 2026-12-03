@@ -38,7 +38,8 @@ function GraphView({ graph, selectedId, onSelect }) {
 }
 
 function App() {
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [uploadReport, setUploadReport] = useState([]);
   const [papers, setPapers] = useState([]);
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("hybrid");
@@ -71,19 +72,23 @@ function App() {
 
   async function uploadPaper(event) {
     event.preventDefault();
-    if (!file) return;
+    if (!files.length) return;
     setBusy("upload");
     setError("");
     setMessage("");
+    setUploadReport([]);
     const form = new FormData();
-    form.append("file", file);
+    files.forEach((file) => form.append("files", file));
     try {
-      const uploaded = await request("/papers/upload", { method: "POST", body: form });
-      setMessage(`Added ${uploaded.title} · ${uploaded.passage_count} passages`);
-      setFile(null);
+      const uploaded = await request("/papers/upload-batch", { method: "POST", body: form });
+      setUploadReport(uploaded.results || []);
+      setMessage(`Processed ${uploaded.processed_count} PDFs: ${uploaded.success_count} added, ${uploaded.failure_count} failed.`);
+      setFiles([]);
       event.target.reset();
-      await refreshPapers();
-      await refreshGraph();
+      if (uploaded.success_count > 0) {
+        await refreshPapers();
+        await refreshGraph();
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -146,20 +151,23 @@ function App() {
       <section className="panel upload-panel">
         <div>
           <p className="section-kicker">01 / LIBRARY</p>
-          <h2>Add a paper</h2>
-          <p className="muted">Text-based PDF, up to 20 MB. Files stay in the running API process.</p>
+          <h2>Add papers</h2>
+          <p className="muted">Select multiple text-based PDFs (up to 20 MB each, maximum 20 files). Files stay in the running API process.</p>
         </div>
         <form className="upload-form" onSubmit={uploadPaper}>
           <input
-            aria-label="Choose a PDF"
+            aria-label="Choose PDF papers"
             type="file"
             accept="application/pdf,.pdf"
-            onChange={(event) => setFile(event.target.files?.[0] || null)}
+            multiple
+            onChange={(event) => setFiles(Array.from(event.target.files || []))}
           />
-          <button className="button primary" disabled={!file || busy === "upload"}>
-            {busy === "upload" ? "Uploading…" : "Upload PDF"}
+          <button className="button primary" disabled={!files.length || busy === "upload"}>
+            {busy === "upload" ? "Uploading…" : `Upload ${files.length || ""} PDF${files.length === 1 ? "" : "s"}`}
           </button>
         </form>
+        {files.length > 0 && <p className="selected-files">{files.length} file(s) selected: {files.map((file) => file.name).join(", ")}</p>}
+        {uploadReport.length > 0 && <ul className="upload-report">{uploadReport.map((item, index) => <li key={`${item.filename}-${index}`}><span className={item.success ? "upload-ok" : "upload-failed"}>{item.success ? "Added" : "Failed"}</span><span>{item.filename}</span><small>{item.message}</small></li>)}</ul>}
         <div className="library-line">
           <span>{papers.length} {papers.length === 1 ? "paper" : "papers"} in this session</span>
           {papers.length > 0 && <span>{papers.reduce((sum, paper) => sum + paper.passage_count, 0)} passages indexed</span>}
