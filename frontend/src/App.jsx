@@ -188,13 +188,13 @@ function App() {
                 </div>
                 <div className="path-evidence">
                   {path.edges.map((edge, edgeIndex) => (
-                    <p key={`${edge.source.entity_id}-${edge.target.entity_id}`}>
+                    <p key={`${edge.source}-${edge.target}`}>
                       {path.nodes.find((node) => node.entity_id === edge.source)?.name || edge.source} <b>co-occurs with</b> {path.nodes.find((node) => node.entity_id === edge.target)?.name || edge.target} · {edge.cooccurrence_count} shared passages · {edge.evidence.map((item) => `p. ${item.page_number}`).join(", ")}
                     </p>
                   ))}
                 </div>
               </article>
-            )) : <div className="empty-state compact">No multi-hop path found from the extracted query entities. Try a query containing a known method, dataset, or concept.</div>}
+            )) : <div className="empty-state compact">No graph path found. Try a query containing a method, dataset, or concept present in the uploaded papers.</div>}
             <p className="path-note">{multiHop.note}</p>
           </section>
         )}
