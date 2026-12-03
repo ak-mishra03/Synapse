@@ -176,3 +176,17 @@ class MultiHopSearchResponse(BaseModel):
     query_entities: list[dict[str, str]]
     paths: list[MultiHopPath]
     note: str
+
+
+class BatchUploadItem(BaseModel):
+    filename: str
+    success: bool
+    paper: PaperResponse | None = None
+    message: str
+
+
+class BatchUploadResponse(BaseModel):
+    processed_count: int = Field(ge=0)
+    success_count: int = Field(ge=0)
+    failure_count: int = Field(ge=0)
+    results: list[BatchUploadItem]
