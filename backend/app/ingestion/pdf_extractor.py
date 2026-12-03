@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from io import BytesIO
 
 import fitz
 
@@ -28,7 +27,7 @@ def extract_pdf(data: bytes) -> ExtractedPaper:
         raise PDFExtractionError("The uploaded file is not a valid PDF.")
 
     try:
-        document = fitz.open(stream=BytesIO(data), filetype="pdf")
+        document = fitz.open(stream=data, filetype="pdf")
     except (fitz.FileDataError, ValueError) as exc:
         raise PDFExtractionError("The PDF could not be opened.") from exc
 
