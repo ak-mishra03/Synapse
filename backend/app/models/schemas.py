@@ -49,3 +49,24 @@ class KeywordSearchResponse(BaseModel):
     query: str
     retrieval_method: str = "BM25"
     results: list[KeywordSearchHit]
+
+
+class SemanticSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class SemanticSearchHit(BaseModel):
+    passage_id: str
+    paper_id: str
+    paper_title: str
+    text: str
+    page_number: int = Field(ge=1)
+    score: float
+
+
+class SemanticSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "semantic"
+    model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    results: list[SemanticSearchHit]
