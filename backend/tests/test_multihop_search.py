@@ -157,3 +157,87 @@ def test_multihop_endpoint_validates_path_limits():
         json={"query": "BERT", "top_k": 5, "max_hops": 5, "max_paths": 10},
     )
     assert response.status_code == 422
+
+
+def test_multihop_api_endpoint_serializes_seed_and_path_evidence(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app.api.routes as routes_module
+    from app.main import app
+    from app.retrieval.multihop import MultiHopResult
+
+    bert = {"entity_id": "method:bert", "name": "BERT", "category": "method"}
+    squad = {"entity_id": "dataset:squad", "name": "SQuAD", "category": "dataset"}
+    evidence = [{
+        "paper_id": "paper-1",
+        "passage_id": "passage-1",
+        "page_number": 4,
+    }]
+    connection = {
+        "source": bert,
+        "target": squad,
+        "relation": "CO_OCCURS_WITH",
+        "cooccurrence_count": 2,
+        "evidence": evidence,
+    }
+    path = {
+        "seed_entity_id": "method:bert",
+        "target_entity_id": "dataset:squad",
+        "nodes": [bert, squad, {
+            "entity_id": "concept:knowledge-graph",
+            "name": "Knowledge Graph",
+            "category": "concept",
+        }],
+        "edges": [connection, {
+            "source": squad,
+            "target": {
+                "entity_id": "concept:knowledge-graph",
+                "name": "Knowledge Graph",
+                "category": "concept",
+            },
+            "relation": "CO_OCCURS_WITH",
+            "cooccurrence_count": 1,
+            "evidence": [{
+                "paper_id": "paper-2",
+                "passage_id": "passage-2",
+                "page_number": 8,
+            }],
+        }],
+        "hops": 2,
+        "support_score": 3.0,
+        "minimum_edge_support": 1,
+    }
+    monkeypatch.setattr(
+        routes_module,
+        "search_multihop",
+        lambda *args, **kwargs: MultiHopResult(
+            seed_entities=[bert],
+            seed_passages=[],
+            direct_connections=[connection],
+            paths=[path],
+        ),
+    )
+
+    response = TestClient(app).post(
+        "/search/multihop",
+        json={"query": "BERT", "top_k": 5, "max_hops": 3, "max_paths": 10},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["retrieval_method"] == "hybrid_rrf_plus_graph_traversal"
+    assert payload["seed_entities"][0]["name"] == "BERT"
+    assert payload["paths"][0]["hops"] == 2
+    assert payload["paths"][0]["edges"][1]["evidence"][0]["page_number"] == 8
+    assert "does not establish" in payload["relation_note"]
+
+
+def test_multihop_api_rejects_excessive_hop_limit():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    response = TestClient(app).post(
+        "/search/multihop",
+        json={"query": "BERT", "top_k": 5, "max_hops": 5, "max_paths": 10},
+    )
+    assert response.status_code == 422
