@@ -67,6 +67,10 @@ Example request:
 
 The query's known entities are preferred as graph seeds. If none are recognized, entities are extracted from the top hybrid-retrieved passages. Direct one-edge connections and paths of two or more edges are returned separately. Path ranking currently uses graph edge co-occurrence support; it is a traversal baseline, not a relevance-trained path ranker. Every edge includes paper, passage, and page evidence. A chain of co-occurrences must not be interpreted as proof of a direct semantic, causal, or method-to-dataset relationship.
 
+## Multi-hop evidence retrieval
+
+POST /search/multihop accepts a query, top_k, and max_hops (1–3). It prefers entities explicitly present in the query; if none match the current graph vocabulary, it uses entities found in hybrid-retrieved passages. Returned paths include entity nodes, co-occurrence edges, and source passage/page references. Paths are chains of co-occurrences, not verified semantic, causal, or method-to-dataset relationships. The prototype frontend includes a Multi-hop evidence search option.
+
 ## Graph baseline
 
 Entity extraction currently uses a small, editable vocabulary of methods, datasets, and concepts. It is a transparent baseline, not general scientific named-entity recognition. Graph edges represent same-passage co-occurrence only; they do not establish that a method uses a dataset or that one concept causes another. The graph is rebuilt from the current in-memory collection when requested.
