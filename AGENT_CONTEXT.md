@@ -27,11 +27,11 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 - Retrieval returns evidence passages; it does not synthesize a natural-language answer.
 
 ## Current milestone work
-- Implement a transparent lexicon-based entity extraction baseline for methods, datasets, and concepts.
-- Build a NetworkX co-occurrence graph with passage-level evidence.
-- Treat CO_OCCURS_WITH as same-passage co-occurrence only. Never describe it as causal, semantic, or uses/evaluated-on without explicit relation extraction evidence.
-- Add graph API endpoints and tests.
-- Once the backend graph slice is working, add a minimal frontend prototype. Keep it functional and restrained; no generic AI dashboard styling.
+- Implemented a transparent lexicon-based entity extraction baseline for methods, datasets, and concepts.
+- Implemented a NetworkX co-occurrence graph with passage-level evidence.
+- GET /graph and GET /graph/entities/{entity_id} expose graph data.
+- CO_OCCURS_WITH means same-passage co-occurrence only; it is not a causal, semantic, or uses/evaluated-on relation.
+- A minimal React frontend is now being added after this backend slice.
 
 ## Frontend direction
 - Simple Vite + React + TypeScript or JavaScript.
@@ -41,11 +41,11 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 - Do not add authentication, state management libraries, charts, or a complex graph visualization in this prototype.
 
 ## Next tasks
-1. Finish graph routes, schemas, dependency and README updates.
-2. Run backend tests locally; fix failures.
-3. Add minimal frontend and verify upload/search against FastAPI.
-4. Add a short manual demo script and sample queries.
-5. Later: improve metadata extraction, add persistence, and design evidence-grounded multi-hop path retrieval.
+1. Run backend tests locally; fix any failures.
+2. Install frontend dependencies and verify upload/search/graph against FastAPI.
+3. Add a short manual demo script and sample queries.
+4. Improve PDF metadata extraction so papers do not default to Untitled research paper.
+5. Design evidence-grounded multi-hop path retrieval; retain passage references on every hop.
 
 ## Commands
 From repository root:
