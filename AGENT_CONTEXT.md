@@ -24,7 +24,7 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 - PDF title falls back to a cleaned upload filename when metadata is missing or generic; verify this with varied PDFs.
 - Scanned PDFs/OCR are not supported.
 - Semantic model weights download on first real semantic request.
-- Retrieval returns evidence passages; it does not synthesize a natural-language answer.
+- Retrieval returns evidence passages and graph paths; it does not synthesize a natural-language answer.
 
 ## Current milestone work
 - Implemented a transparent lexicon-based entity extraction baseline for methods, datasets, and concepts.
@@ -45,8 +45,9 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 2. Run frontend npm install and npm run build; fix any build issues.
 3. Manually verify upload/search/graph end-to-end with FastAPI.
 4. Improve PDF metadata extraction so papers do not default to Untitled research paper.
-5. Design evidence-grounded multi-hop path retrieval; retain passage references on every hop.
-6. Validate bibliography-heading detection on papers with unusual section layouts; current rule stops indexing after a standalone References/Bibliography/Works Cited heading.
+5. Run the multi-hop test additions locally and fix any failures.
+6. Validate multi-hop paths against a small real paper collection; inspect whether each hop's co-occurrence evidence is useful.
+7. Validate bibliography-heading detection on papers with unusual section layouts; current rule stops indexing after a standalone References/Bibliography/Works Cited heading.
 
 ## Commands
 From repository root:
@@ -63,6 +64,15 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Multi-hop retrieval baseline (implementation added; local verification pending)
+- POST /search/multihop first runs hybrid retrieval for seed passages, then traverses the NetworkX co-occurrence graph.
+- Known entities named in the query are preferred as seeds; otherwise entities from retrieved passages are used.
+- Returns seed passages, direct one-edge connections, and bounded simple paths with evidence on every edge.
+- Path ranking currently uses edge co-occurrence counts (minimum and sum support), not a learned relevance score.
+- API limits: top_k up to 20, max_hops up to 4, max_paths up to 30.
+- Important: CO_OCCURS_WITH edges and paths do not establish semantic, causal, or method-to-dataset relationships.
+- The frontend already has a Multi-hop evidence search option and renders paths with page evidence.
 
 ## Retrieval quality pass (in progress)
 - PDF extraction now accepts the uploaded filename and uses it as a title fallback when metadata is missing or generic.
