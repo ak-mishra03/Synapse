@@ -48,6 +48,10 @@ backend/
   tests/
 ```
 
+## Ingestion and retrieval quality
+
+When PDF title metadata is missing or generic, Synapse uses the uploaded filename as a readable title fallback. The chunker also stops indexing content after a standalone References, Bibliography, Works Cited, or Literature Cited heading. This is a lightweight heuristic and should be checked against papers with unusual section layouts.
+
 ## Graph baseline
 
 Entity extraction currently uses a small, editable vocabulary of methods, datasets, and concepts. It is a transparent baseline, not general scientific named-entity recognition. Graph edges represent same-passage co-occurrence only; they do not establish that a method uses a dataset or that one concept causes another. The graph is rebuilt from the current in-memory collection when requested.
