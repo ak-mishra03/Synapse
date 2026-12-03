@@ -221,9 +221,9 @@ function App() {
               </article>
             ))}
           </div>
-        ) : (
+        ) : method !== "multihop" ? (
           <div className="empty-state">Search results will appear here.</div>
-        )}
+        ) : null}
       </section>
 
       <section className="panel graph-panel">
