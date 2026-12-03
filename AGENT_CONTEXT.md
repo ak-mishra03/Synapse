@@ -21,7 +21,7 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 
 ## Current backend limitations
 - In-memory paper store and FAISS index are cleared when the API process restarts.
-- PDF title falls back to "Untitled research paper" when metadata has no title; filename is retained separately.
+- PDF title falls back to a cleaned upload filename when metadata is missing or generic; verify this with varied PDFs.
 - Scanned PDFs/OCR are not supported.
 - Semantic model weights download on first real semantic request.
 - Retrieval returns evidence passages; it does not synthesize a natural-language answer.
@@ -46,6 +46,7 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 3. Manually verify upload/search/graph end-to-end with FastAPI.
 4. Improve PDF metadata extraction so papers do not default to Untitled research paper.
 5. Design evidence-grounded multi-hop path retrieval; retain passage references on every hop.
+6. Validate bibliography-heading detection on papers with unusual section layouts; current rule stops indexing after a standalone References/Bibliography/Works Cited heading.
 
 ## Commands
 From repository root:
@@ -62,6 +63,12 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Retrieval quality pass (in progress)
+- PDF extraction now accepts the uploaded filename and uses it as a title fallback when metadata is missing or generic.
+- Chunking now stops after a standalone References, Bibliography, Works Cited, or Literature Cited heading to avoid indexing bibliography pages.
+- Tests have been added for both changes, but the updated suite has not yet been run locally.
+- The bibliography rule is heuristic: verify it on varied PDFs before treating it as universally reliable.
 
 ## Current frontend implementation
 - frontend/ is a Vite + React JavaScript app with a restrained single-page layout.
