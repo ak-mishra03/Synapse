@@ -31,7 +31,7 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 - Implemented a NetworkX co-occurrence graph with passage-level evidence.
 - GET /graph and GET /graph/entities/{entity_id} expose graph data.
 - CO_OCCURS_WITH means same-passage co-occurrence only; it is not a causal, semantic, or uses/evaluated-on relation.
-- A minimal React frontend is now being added after this backend slice.
+- A minimal React + Vite frontend now exists in frontend/. It supports PDF upload, three retrieval modes, and graph entity summaries.
 
 ## Frontend direction
 - Simple Vite + React + TypeScript or JavaScript.
@@ -42,8 +42,8 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 
 ## Next tasks
 1. Run backend tests locally; fix any failures.
-2. Install frontend dependencies and verify upload/search/graph against FastAPI.
-3. Add a short manual demo script and sample queries.
+2. Run frontend npm install and npm run build; fix any build issues.
+3. Manually verify upload/search/graph end-to-end with FastAPI.
 4. Improve PDF metadata extraction so papers do not default to Untitled research paper.
 5. Design evidence-grounded multi-hop path retrieval; retain passage references on every hop.
 
@@ -56,12 +56,19 @@ uv run pytest
 uv run uvicorn app.main:app --reload
 ```
 
-Frontend (once scaffolded):
+Frontend:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+
+## Current frontend implementation
+- frontend/ is a Vite + React JavaScript app with a restrained single-page layout.
+- Upload PDFs, choose keyword/semantic/hybrid search, inspect passage/page references, and view entity counts/list.
+- API base URL can be set with VITE_API_BASE_URL; default is http://127.0.0.1:8000.
+- Vite runs at http://127.0.0.1:5173; FastAPI CORS allows localhost and 127.0.0.1 on port 5173.
+- Frontend build and browser integration have not yet been run in this environment.
 
 ## Guardrails
 - Project name is Synapse.
