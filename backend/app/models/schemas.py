@@ -133,3 +133,54 @@ class KnowledgeGraphResponse(BaseModel):
     category_counts: dict[str, int]
     entities: list[GraphEntity]
     relations: list[GraphRelation]
+
+
+class MultiHopSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+    max_hops: int = Field(default=3, ge=1, le=4)
+    max_paths: int = Field(default=10, ge=1, le=30)
+
+
+class MultiHopNode(BaseModel):
+    entity_id: str
+    name: str
+    category: str
+
+
+class MultiHopEdgeEvidence(BaseModel):
+    paper_id: str
+    passage_id: str
+    page_number: int = Field(ge=1)
+
+
+class MultiHopConnection(BaseModel):
+    source: MultiHopNode
+    target: MultiHopNode
+    relation: str = "CO_OCCURS_WITH"
+    cooccurrence_count: int = Field(ge=1)
+    evidence: list[MultiHopEdgeEvidence]
+
+
+class MultiHopPath(BaseModel):
+    seed_entity_id: str
+    target_entity_id: str
+    nodes: list[MultiHopNode]
+    edges: list[MultiHopConnection]
+    hops: int = Field(ge=2)
+    support_score: float
+    minimum_edge_support: int = Field(ge=1)
+
+
+class MultiHopSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "hybrid_rrf_plus_graph_traversal"
+    max_hops: int
+    seed_entities: list[MultiHopNode]
+    seed_passages: list[HybridSearchHit]
+    direct_connections: list[MultiHopConnection]
+    paths: list[MultiHopPath]
+    relation_note: str = (
+        "CO_OCCURS_WITH means the entities appeared in the same passage; "
+        "it does not establish a semantic, causal, or method-dataset relationship."
+    )
