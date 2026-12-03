@@ -228,4 +228,4 @@ def multi_hop_search(request: MultiHopSearchRequest) -> MultiHopSearchResponse:
         top_k=request.top_k,
         max_hops=request.max_hops,
     )
-    return MultiHopSearchResponse(query=request.query, **payload)
+    return MultiHopSearchResponse(query=request.query, max_hops=request.max_hops, **payload)
