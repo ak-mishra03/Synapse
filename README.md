@@ -7,10 +7,10 @@ Synapse is a research prototype for finding relevant passages across scientific 
 ## Current milestone
 
 - [x] Repository and backend scaffold
-- [ ] PDF text extraction and passage chunking
-- [ ] Paper and passage metadata storage
-- [ ] Keyword retrieval
-- [ ] Semantic retrieval
+- [x] PDF text extraction and passage chunking
+- [x] Paper and passage metadata storage
+- [x] BM25 keyword retrieval
+- [x] Semantic retrieval (Sentence Transformers + FAISS)
 - [ ] Entity extraction and knowledge graph
 - [ ] Graph-based multi-hop retrieval
 
@@ -22,15 +22,15 @@ Requires Python 3.12.
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+uv sync
+uv run uvicorn app.main:app --reload
 ```
+
+Run the backend tests with `uv run pytest`. The first semantic-search request downloads the pretrained `sentence-transformers/all-MiniLM-L6-v2` model if it is not already cached.
 
 On Windows, activate the environment with `.venv\\Scripts\\activate`.
 
-Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check.
+Open `http://127.0.0.1:8000/docs` for the API documentation and `http://127.0.0.1:8000/health` for the health check. Available retrieval endpoints are `POST /search/keyword` (BM25) and `POST /search/semantic` (embedding similarity). Semantic results include passage, paper, and page references.
 
 ## Project structure
 
