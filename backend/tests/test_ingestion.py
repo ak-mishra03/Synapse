@@ -1,5 +1,3 @@
-from io import BytesIO
-
 import fitz
 import pytest
 from fastapi.testclient import TestClient
@@ -13,14 +11,13 @@ client = TestClient(app)
 
 
 def make_pdf(text: str = "Graph neural networks are used in scientific research.") -> bytes:
-    buffer = BytesIO()
     document = fitz.open()
     page = document.new_page()
     page.insert_text((72, 72), text)
     document.set_metadata({"title": "Test Research Paper", "author": "Synapse Test"})
-    document.save(buffer)
+    data = document.tobytes()
     document.close()
-    return buffer.getvalue()
+    return data
 
 
 def test_extract_pdf_reads_text_and_metadata():
