@@ -43,7 +43,8 @@ function App() {
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("hybrid");
   const [results, setResults] = useState([]);
-  const [graph, setGraph] = useState(null);\n  const [selectedEntity, setSelectedEntity] = useState(null);
+  const [graph, setGraph] = useState(null);
+  const [selectedEntity, setSelectedEntity] = useState(null);
   const [multiHop, setMultiHop] = useState(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
