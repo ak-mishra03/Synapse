@@ -12,13 +12,8 @@ class TextChunk:
 
 
 def _split_into_units(text: str) -> list[str]:
-    paragraphs = [part.strip() for part in re.split(r"\\n\\s*\\n", text) if part.strip()]
-    units: list[str] = []
-    for paragraph in paragraphs:
-        words = paragraph.split()
-        if words:
-            units.append(paragraph)
-    return units
+    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    return paragraphs
 
 
 def chunk_pages(
