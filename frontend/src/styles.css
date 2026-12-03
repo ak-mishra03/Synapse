@@ -137,3 +137,9 @@ footer { display: flex; justify-content: space-between; padding: 0 0 25px; font-
   .graph-canvas svg { min-height:240px; }
   .evidence-row div { flex-direction:column; gap:4px; }
 }
+
+.selected-files { grid-column:1 / -1; margin:0; color:#62675f; font-size:12px; line-height:1.5; }
+.upload-report { grid-column:1 / -1; list-style:none; padding:0; margin:0; border-top:1px solid #efefec; }
+.upload-report li { display:grid; grid-template-columns:58px minmax(0,1fr); gap:4px 10px; padding:9px 0; border-bottom:1px solid #f0f0ed; font-size:12px; }
+.upload-report li small { grid-column:2; color:#858981; }
+.upload-ok { color:#45664a; font-weight:650; }.upload-failed { color:#994638; font-weight:650; }
