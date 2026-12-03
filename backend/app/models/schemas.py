@@ -137,50 +137,41 @@ class KnowledgeGraphResponse(BaseModel):
 
 class MultiHopSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
-    top_k: int = Field(default=5, ge=1, le=20)
-    max_hops: int = Field(default=3, ge=1, le=4)
-    max_paths: int = Field(default=10, ge=1, le=30)
+    top_k: int = Field(default=5, ge=1, le=10)
+    max_hops: int = Field(default=2, ge=1, le=3)
 
 
-class MultiHopNode(BaseModel):
+class MultiHopPathNode(BaseModel):
     entity_id: str
     name: str
     category: str
+    mention_count: int
+    evidence: list[GraphEvidence]
 
 
-class MultiHopEdgeEvidence(BaseModel):
-    paper_id: str
-    passage_id: str
-    page_number: int = Field(ge=1)
-
-
-class MultiHopConnection(BaseModel):
-    source: MultiHopNode
-    target: MultiHopNode
-    relation: str = "CO_OCCURS_WITH"
-    cooccurrence_count: int = Field(ge=1)
-    evidence: list[MultiHopEdgeEvidence]
+class MultiHopPathEdge(BaseModel):
+    source: str
+    target: str
+    relation: str
+    cooccurrence_count: int
+    evidence: list[GraphRelationEvidence]
 
 
 class MultiHopPath(BaseModel):
+    nodes: list[MultiHopPathNode]
+    edges: list[MultiHopPathEdge]
+    hop_count: int
+    score: float
     seed_entity_id: str
-    target_entity_id: str
-    nodes: list[MultiHopNode]
-    edges: list[MultiHopConnection]
-    hops: int = Field(ge=2)
-    support_score: float
-    minimum_edge_support: int = Field(ge=1)
+    seed_source: str
+    seed_retrieval_rank: int | None = None
+    seed_passage_ids: list[str]
+    edge_support_count: int
 
 
 class MultiHopSearchResponse(BaseModel):
     query: str
-    retrieval_method: str = "hybrid_rrf_plus_graph_traversal"
-    max_hops: int
-    seed_entities: list[MultiHopNode]
-    seed_passages: list[HybridSearchHit]
-    direct_connections: list[MultiHopConnection]
+    retrieval_method: str = "hybrid_seeded_graph_paths"
+    query_entities: list[dict[str, str]]
     paths: list[MultiHopPath]
-    relation_note: str = (
-        "CO_OCCURS_WITH means the entities appeared in the same passage; "
-        "it does not establish a semantic, causal, or method-dataset relationship."
-    )
+    note: str
