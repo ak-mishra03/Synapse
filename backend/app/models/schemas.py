@@ -70,3 +70,27 @@ class SemanticSearchResponse(BaseModel):
     retrieval_method: str = "semantic"
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     results: list[SemanticSearchHit]
+
+
+class HybridSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class HybridSearchHit(BaseModel):
+    passage_id: str
+    paper_id: str
+    paper_title: str
+    text: str
+    page_number: int = Field(ge=1)
+    score: float
+    keyword_rank: int | None = None
+    semantic_rank: int | None = None
+    retrieval_sources: list[str]
+
+
+class HybridSearchResponse(BaseModel):
+    query: str
+    retrieval_method: str = "hybrid_rrf"
+    fusion_method: str = "Reciprocal Rank Fusion"
+    results: list[HybridSearchHit]
