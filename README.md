@@ -12,8 +12,8 @@ Synapse is a research prototype for finding relevant passages across scientific 
 - [x] BM25 keyword retrieval
 - [x] Semantic retrieval (Sentence Transformers + FAISS)
 - [x] Hybrid retrieval (BM25 + semantic using Reciprocal Rank Fusion)
-- [ ] Baseline lexicon entity extraction and evidence-linked co-occurrence graph (implementation and tests added; local verification pending)
-- [ ] Multi-hop graph traversal baseline (implementation and tests added; local verification pending)
+- [x] Baseline lexicon entity extraction and evidence-linked co-occurrence graph (28-test suite passed)
+- [ ] Multi-hop graph traversal baseline (implementation and API tests added; latest test run pending)
 
 Only mark a capability complete when it is implemented and tested.
 
