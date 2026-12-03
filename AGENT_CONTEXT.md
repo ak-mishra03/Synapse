@@ -45,7 +45,7 @@ Build a research prototype for graph-enhanced, multi-hop scientific information 
 2. Run frontend npm install and npm run build; fix any build issues.
 3. Manually verify upload/search/graph end-to-end with FastAPI.
 4. Improve PDF metadata extraction so papers do not default to Untitled research paper.
-5. Run the multi-hop test additions locally and fix any failures.
+5. Run the latest full backend suite (including new multi-hop API tests) and fix any failures.
 6. Validate multi-hop paths against a small real paper collection; inspect whether each hop's co-occurrence evidence is useful.
 7. Validate bibliography-heading detection on papers with unusual section layouts; current rule stops indexing after a standalone References/Bibliography/Works Cited heading.
 
@@ -85,7 +85,7 @@ npm run dev
 - Upload PDFs, choose keyword/semantic/hybrid search, inspect passage/page references, and view entity counts/list.
 - API base URL can be set with VITE_API_BASE_URL; default is http://127.0.0.1:8000.
 - Vite runs at http://127.0.0.1:5173; FastAPI CORS allows localhost and 127.0.0.1 on port 5173.
-- Frontend build and browser integration have not yet been run in this environment.
+- User confirmed the frontend production build completed; browser integration should still be manually checked.
 
 ## Guardrails
 - Project name is Synapse.
