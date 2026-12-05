@@ -5,7 +5,7 @@ from app.api.routes import router
 
 app = FastAPI(
     title="Synapse API",
-    description="Backend API for graph-enhanced multi-hop scientific information retrieval.",
+    description="Backend API for scientific paper ingestion and keyword, semantic, and hybrid retrieval.",
     version="0.1.0",
 )
 
