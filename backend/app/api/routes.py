@@ -1,18 +1,9 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 
-from app.graph.builder import build_knowledge_graph, graph_payload
-from app.graph.multihop import search_multihop
 from app.ingestion.chunker import chunk_pages
 from app.ingestion.pdf_extractor import PDFExtractionError, extract_pdf
 from app.models.schemas import (
-    GraphEntity,
-    GraphEvidence,
-    GraphRelation,
-    GraphRelationEvidence,
     HealthResponse,
-    KnowledgeGraphResponse,
-    MultiHopSearchRequest,
-    MultiHopSearchResponse,
     HybridSearchHit,
     HybridSearchRequest,
     HybridSearchResponse,
@@ -241,36 +232,3 @@ def hybrid_search(request: HybridSearchRequest) -> HybridSearchResponse:
     )
 
 
-
-@router.get("/graph", response_model=KnowledgeGraphResponse, tags=["knowledge graph"])
-def get_knowledge_graph() -> KnowledgeGraphResponse:
-    """Build the current graph and return entities, co-occurrences, and evidence."""
-    payload = graph_payload(build_knowledge_graph(paper_store))
-    return KnowledgeGraphResponse(**payload)
-
-
-@router.get("/graph/entities/{entity_id}", response_model=GraphEntity, tags=["knowledge graph"])
-def get_graph_entity(entity_id: str) -> GraphEntity:
-    payload = graph_payload(build_knowledge_graph(paper_store))
-    for entity in payload["entities"]:
-        if entity["entity_id"] == entity_id:
-            return GraphEntity(**entity)
-    raise HTTPException(status_code=404, detail="Entity not found in the current paper collection.")
-
-
-
-
-@router.post(
-    "/search/multihop",
-    response_model=MultiHopSearchResponse,
-    tags=["retrieval", "knowledge graph"],
-)
-def multi_hop_search(request: MultiHopSearchRequest) -> MultiHopSearchResponse:
-    """Return evidence-backed paths seeded by query or hybrid-retrieved entities."""
-    payload = search_multihop(
-        request.query,
-        paper_store,
-        top_k=request.top_k,
-        max_hops=request.max_hops,
-    )
-    return MultiHopSearchResponse(query=request.query, max_hops=request.max_hops, **payload)
